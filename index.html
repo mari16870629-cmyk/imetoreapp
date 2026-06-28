@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>イメトレ待ち受け</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;font-family:'Noto Sans JP','Hiragino Sans',sans-serif;-webkit-text-size-adjust:none;overflow:hidden}
+
+#setup{position:fixed;inset:0;background:linear-gradient(160deg,#0a0015 0%,#0d001a 60%,#050010 100%);overflow-y:auto;padding:48px 22px 70px;display:flex;flex-direction:column}
+.logo{text-align:center;margin-bottom:24px}
+.logo h1{font-size:20px;font-weight:300;color:#fff;letter-spacing:0.18em}
+.logo p{font-size:11px;color:rgba(255,255,255,0.32);margin-top:7px;letter-spacing:0.05em;line-height:1.7}
+
+.sec{margin-bottom:20px}
+.sec-title{font-size:12px;font-weight:500;color:rgba(180,120,255,0.85);letter-spacing:0.1em;margin-bottom:5px}
+.sec-help{font-size:10px;color:rgba(255,255,255,0.3);margin-bottom:10px;line-height:1.5}
+label.lb{display:block;font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:0.08em;margin-bottom:5px}
+input.inp{width:100%;background:rgba(255,255,255,0.06);border:0.5px solid rgba(255,255,255,0.12);border-radius:10px;padding:11px 13px;color:#fff;font-size:14px;font-family:'Noto Sans JP',sans-serif;outline:none}
+input.inp::placeholder{color:rgba(255,255,255,0.18)}
+input.inp:focus{border-color:rgba(150,80,255,0.5);background:rgba(255,255,255,0.09)}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.row .f{flex:1}
+
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:6px}
+.cat-btn{background:rgba(255,255,255,0.04);border:0.5px solid rgba(255,255,255,0.1);border-radius:9px;padding:10px 6px;color:rgba(255,255,255,0.45);font-size:12px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;text-align:center;transition:all 0.2s}
+.cat-btn.on{background:rgba(150,80,255,0.2);border-color:rgba(150,80,255,0.5);color:#fff}
+
+.cat-detail{display:none;flex-direction:column;gap:8px;margin-top:8px;padding:14px;background:rgba(150,80,255,0.06);border-radius:12px;border:0.5px solid rgba(150,80,255,0.15)}
+.cat-detail.show{display:flex}
+.cat-detail-title{font-size:11px;color:rgba(180,120,255,0.7);letter-spacing:0.08em;margin-bottom:2px}
+
+.start-btn{width:100%;margin-top:14px;background:linear-gradient(135deg,#7c3aed,#a855f7);border:none;border-radius:14px;padding:16px;color:#fff;font-size:16px;font-weight:500;font-family:'Noto Sans JP',sans-serif;cursor:pointer;letter-spacing:0.06em}
+.count-badge{text-align:center;font-size:10px;color:rgba(180,120,255,0.6);margin-top:8px}
+
+#imotore{position:fixed;inset:0;background:linear-gradient(180deg,#080010 0%,#050010 50%,#000008 100%);display:none}
+#stars-c{position:absolute;inset:0;pointer-events:none}
+#sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:12px 20px 0;color:#fff;font-size:13px;font-weight:600;z-index:10}
+.sb-r{display:flex;gap:5px;align-items:center}
+.sig{display:flex;gap:2px;align-items:flex-end}
+.sig span{background:#fff;width:3px;border-radius:1px}
+.bat{display:flex;align-items:center;gap:3px;font-size:11px;color:#fff}
+.bat-b{width:22px;height:12px;border:1px solid rgba(255,255,255,0.6);border-radius:2px;padding:2px;position:relative}
+.bat-b::after{content:'';position:absolute;right:-4px;top:3px;width:2px;height:6px;background:rgba(255,255,255,0.6);border-radius:0 1px 1px 0}
+.bat-f{height:100%;background:#fff;border-radius:1px;width:85%}
+#clock-wrap{position:absolute;top:44px;left:0;right:0;height:48%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#clk{font-size:76px;font-weight:200;color:#fff;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums}
+#clk-date{font-size:14px;color:rgba(255,255,255,0.5);margin-top:8px}
+#clk-name{margin-top:12px;font-size:11px;color:rgba(255,255,255,0.25);letter-spacing:0.14em}
+#notif-wrap{position:absolute;bottom:0;left:0;right:0;height:52%;display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px 34px;overflow:hidden}
+#nstack{display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.nc{background:rgba(28,28,40,0.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;border:0.5px solid rgba(255,255,255,0.1);padding:11px 13px;animation:si 0.4s cubic-bezier(0.34,1.1,0.64,1) both;position:relative;overflow:hidden}
+.nc::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.03) 0%,transparent 50%);pointer-events:none}
+@keyframes si{from{opacity:0;transform:translateY(-16px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.nx{transition:opacity 0.35s,transform 0.35s;opacity:0;transform:scale(0.95)}
+.nh{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.ni{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.na{font-size:11px;color:rgba(255,255,255,0.4);flex:1;letter-spacing:0.04em}
+.nt{font-size:10px;color:rgba(255,255,255,0.25)}
+.ns{font-size:13px;font-weight:600;color:#fff;margin-bottom:3px}
+.nb{font-size:12.5px;color:rgba(255,255,255,0.78);line-height:1.5;word-break:break-all}
+.nf{display:flex;align-items:center;margin-top:5px}
+.nr{font-size:10px;color:#4fc3f7}
+.nd{width:7px;height:7px;border-radius:50%;background:#4fc3f7;margin-left:auto}
+#reset{position:absolute;top:52px;right:16px;font-size:10px;color:rgba(255,255,255,0.18);background:none;border:none;cursor:pointer;font-family:'Noto Sans JP',sans-serif;z-index:20}
+#hind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:130px;height:5px;background:rgba(255,255,255,0.22);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <div class="logo">
+    <h1>✦ イメトレ待ち受け ✦</h1>
+    <p>アンケートに答えるだけで<br>あなた専用のメッセージが自動生成されます</p>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">あなたの名前</div>
+    <input class="inp" id="i-name" placeholder="例：まり（呼ばれたい名前）">
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">LINEで通知をくれる人（名前を入れると本物感UP）</div>
+    <div class="sec-help">家族・友達・恋人・お客様など、登場してほしい人の名前</div>
+    <div class="row">
+      <div class="f"><input class="inp" id="f1" placeholder="人1"></div>
+      <div class="f"><input class="inp" id="f2" placeholder="人2"></div>
+      <div class="f"><input class="inp" id="f3" placeholder="人3"></div>
+    </div>
+    <div class="row">
+      <div class="f"><input class="inp" id="f4" placeholder="人4"></div>
+      <div class="f"><input class="inp" id="f5" placeholder="人5"></div>
+      <div class="f"><input class="inp" id="f6" placeholder="人6"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">叶えたい夢（複数OK）→ 選ぶと質問が出ます</div>
+    <div class="cat-grid">
+      <button class="cat-btn" data-c="money" onclick="tg('money')">💰 お金・収入</button>
+      <button class="cat-btn" data-c="biz" onclick="tg('biz')">🚀 仕事・夢の実現</button>
+      <button class="cat-btn" data-c="love" onclick="tg('love')">💕 恋愛・パートナー</button>
+      <button class="cat-btn" data-c="family" onclick="tg('family')">👨‍👩‍👧 家族・夫婦</button>
+      <button class="cat-btn" data-c="health" onclick="tg('health')">🌿 健康・美容</button>
+      <button class="cat-btn" data-c="human" onclick="tg('human')">🤝 人間関係</button>
+    </div>
+
+    <div class="cat-detail" id="d-money">
+      <div class="cat-detail-title">💰 お金・収入</div>
+      <div class="row"><div class="f"><label class="lb">理想の月収</label><input class="inp" id="m-monthly" placeholder="例：100万円"></div><div class="f"><label class="lb">理想の年収</label><input class="inp" id="m-yearly" placeholder="例：1200万円"></div></div>
+      <label class="lb">お金の入り方（自由に）</label>
+      <input class="inp" id="m-how" placeholder="例：自動収入・印税・売上・配当">
+    </div>
+
+    <div class="cat-detail" id="d-biz">
+      <div class="cat-detail-title">🚀 仕事・夢の実現</div>
+      <label class="lb">あなたの仕事・活動</label>
+      <input class="inp" id="b-job" placeholder="例：カフェ経営・デザイナー・主婦・コーチ">
+      <label class="lb">叶えたい夢（自由に）</label>
+      <input class="inp" id="b-dream" placeholder="例：お店が大繁盛・憧れの会社に転職・独立">
+    </div>
+
+    <div class="cat-detail" id="d-love">
+      <div class="cat-detail-title">💕 恋愛・パートナー</div>
+      <label class="lb">相手の呼び方・名前</label>
+      <input class="inp" id="l-name" placeholder="例：彼・○○くん・運命の人">
+      <label class="lb">どんな恋愛・関係になりたい？</label>
+      <input class="inp" id="l-dream" placeholder="例：結婚・毎日幸せ・大切にされる">
+    </div>
+
+    <div class="cat-detail" id="d-family">
+      <div class="cat-detail-title">👨‍👩‍👧 家族・夫婦</div>
+      <label class="lb">家族・パートナーの呼び方</label>
+      <input class="inp" id="fa-name" placeholder="例：旦那・妻・子供・家族">
+      <label class="lb">どんな家庭・関係を実現したい？</label>
+      <input class="inp" id="fa-dream" placeholder="例：笑顔の家庭・感謝し合える・一緒に旅行">
+    </div>
+
+    <div class="cat-detail" id="d-health">
+      <div class="cat-detail-title">🌿 健康・美容</div>
+      <div class="row"><div class="f"><label class="lb">目標体重</label><input class="inp" id="h-weight" placeholder="例：50kg"></div><div class="f"><label class="lb">なりたい姿</label><input class="inp" id="h-body" placeholder="例：スリム・健康的"></div></div>
+      <label class="lb">どう言われたい？</label>
+      <input class="inp" id="h-voice" placeholder="例：綺麗になった・若く見える・輝いてる">
+    </div>
+
+    <div class="cat-detail" id="d-human">
+      <div class="cat-detail-title">🤝 人間関係</div>
+      <label class="lb">どんな関係を実現したい？</label>
+      <input class="inp" id="hu-dream" placeholder="例：いい仲間に囲まれる・尊敬される">
+      <label class="lb">どう言われたい？</label>
+      <input class="inp" id="hu-voice" placeholder="例：あなたといると安心する・大好き">
+    </div>
+  </div>
+
+  <button class="start-btn" onclick="start()">✦ 自動生成してはじめる ✦</button>
+  <div class="count-badge" id="count-badge"></div>
+</div>
+
+<div id="imotore">
+  <canvas id="stars-c"></canvas>
+  <button id="reset" onclick="goSetup()">設定に戻る</button>
+  <div id="sb">
+    <span id="sbt">9:41</span>
+    <div class="sb-r">
+      <div class="sig"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span><span style="height:13px"></span></div>
+      <div class="bat"><div class="bat-b"><div class="bat-f"></div></div><span>98%</span></div>
+    </div>
+  </div>
+  <div id="clock-wrap"><div id="clk">00:00</div><div id="clk-date"></div><div id="clk-name"></div></div>
+  <div id="notif-wrap"><div id="nstack"></div></div>
+  <div id="hind"></div>
+</div>
+
+<script>
+const cats=new Set();
+const DAYS=['日','月','火','水','木','金','土'];
+let pool=[],idx=0,shown=[],timer;
+
+function tg(c){
+  const b=document.querySelector(`[data-c="${c}"]`),d=document.getElementById(`d-${c}`);
+  if(cats.has(c)){cats.delete(c);b.classList.remove('on');d.classList.remove('show')}
+  else{cats.add(c);b.classList.add('on');d.classList.add('show')}
+}
+function gv(id){return(document.getElementById(id)?.value?.trim())||''}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function nowT(){const d=new Date();return`${d.getHours()}:${d.getMinutes().toString().padStart(2,'0')}`}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+
+// ===== 1000パターン生成エンジン =====
+function generate(p){
+  const N=p.name||'あなた';
+  const friends=p.friends.filter(f=>f);
+  const fdef=['田中美咲','山本愛子','鈴木はな','佐藤れな','伊藤さくら','高橋みほ','渡辺恵','小林麻衣','松本奈々','加藤真理子','中島ゆい','石川ゆか','森川なつ','西村ひかり','木村さやか','吉田あかり','清水なみ','山田えり','坂本りか','藤田まこ'];
+  const fl=[...friends,...fdef];
+  const f=()=>pick(fl);
+
+  const out=[];
+  const L={ic:'L',col:'#06c755',app:'LINE'};
+  const IG={ic:'▶',col:'#e1306c',app:'Instagram'};
+  const M={ic:'✉',col:'#4a90e2',app:'メール'};
+  const S={ic:'S',col:'#6772e5',app:'Stripe'};
+  const Y={ic:'¥',col:'#1a8f5a',app:'お振込'};
+  const C={ic:'📅',col:'#ff6b35',app:'カレンダー'};
+
+  function add(base,from,body){out.push({...base,from,body,read:Math.random()>0.4})}
+
+  // ========== お金 ==========
+  if(cats.has('money')){
+    const mn=p.mMonthly||'100万円';
+    const yn=p.mYearly||'';
+    const how=p.mHow||'自動収入';
+    const amounts=['¥150,000','¥280,000','¥350,000','¥480,000','¥520,000','¥680,000','¥980,000','¥1,200,000'];
+
+    // 入金通知バリエーション
+    const inMsg=[
+      `${mn} が振り込まれました 💰`,
+      `入金確認 ${pick(amounts)} ✨`,
+      `${how}から自動入金されました`,
+      `今月の売上が過去最高を更新 📈`,
+      `${pick(amounts)} のお振込がありました`,
+      `臨時収入が入りました ${pick(amounts)} 🌟`,
+      `今日も何もしていないのに収入が入っています`,
+      yn?`年間 ${yn} を達成しました 🎉`:`今月も目標達成しました 🎉`,
+      `定期収入 ${pick(amounts)} が入りました`,
+      `${how}が順調に回っています ${pick(amounts)}`,
+    ];
+    inMsg.forEach(b=>{add(Math.random()>0.5?S:Y,Math.random()>0.5?'Stripe':'お振込',b)});
+
+    // 周りの祝福
+    const congrats=[
+      `${N}さん、${mn}達成おめでとう😭 すごい！`,
+      `${N}さんの収入の話、本当に夢があります✨`,
+      `${N}さんみたいに自由に稼げるようになりたいです`,
+      `${N}さん、また売上更新したの？尊敬します🌸`,
+      `${N}さんのおかげで私もお金の流れが変わりました`,
+    ];
+    congrats.forEach(b=>add(L,f(),b));
+    add(M,'出版社 編集部',`件名: ご提案 / ${N}さんのお金の哲学を本にしませんか`);
+  }
+
+  // ========== 仕事・夢 ==========
+  if(cats.has('biz')){
+    const job=p.bJob||'お仕事';
+    const dream=p.bDream||'夢';
+    const work=[
+      `${N}さんの${job}、最高でした！また会いたいです🌸`,
+      `${N}さんに${job}お願いして本当によかった😭`,
+      `${N}さんの${job}を友達に紹介したら大好評でした`,
+      `${N}さん、${dream}が叶いましたね！おめでとう🎉`,
+      `${N}さんの活動、ずっと応援しています✨`,
+      `${N}さんみたいに夢を叶えたいです。憧れます`,
+      `${N}さんの${job}、予約がいっぱいですね！すごい`,
+    ];
+    work.forEach(b=>add(L,f(),b));
+    add(C,'今日の予定',`満席🎉 ${dream}が現実になっています`);
+    add(C,'今週の予定',`予約でいっぱい。${job}が大好評です`);
+    add(IG,'@'+pick(['yuki','hana','cocoro','life_jp','mind']),`${N}さんの投稿に感動しました！シェアしていいですか✨`);
+    add(IG,'@'+pick(['journey','dream','star']),`コラボしたいです！${N}さんぜひ🌟`);
+    add(M,'メディア担当',`件名: 取材依頼 / ${N}さんの${job}を紹介させてください`);
+    add(M,'イベント事務局',`件名: 登壇依頼 / ${dream}を実現した${N}さんにぜひ`);
+  }
+
+  // ========== 恋愛 ==========
+  if(cats.has('love')){
+    const ln=p.lName||'彼';
+    const ld=p.lDream||'幸せ';
+    const love=[
+      `${N}、いつもありがとう。一緒にいると安心する💕`,
+      `${N}のこと、本当に大切にしたい`,
+      `${N}が笑ってるだけで幸せ。大好きだよ`,
+      `${N}、これからもずっと一緒にいたい`,
+      `${N}と${ld}を一緒に叶えたい`,
+      `今日も${N}に会えて嬉しい。おやすみ🌙`,
+      `${N}、君と出会えて人生が変わった`,
+      `${N}、プロポーズの返事待ってるね💍`,
+    ];
+    love.forEach(b=>add(L,ln,b));
+    add(L,f(),`${N}最近すごく幸せそう！${ln}とうまくいってるの？😊`);
+    add(L,f(),`${N}と${ln}、本当にお似合い。理想のカップル🌸`);
+  }
+
+  // ========== 家族 ==========
+  if(cats.has('family')){
+    const fn=p.faName||'家族';
+    const fd=p.faDream||'幸せな家庭';
+    const fam=[
+      `${N}、今日もありがとう。あなたといて幸せ💕`,
+      `${N}、最近すごく輝いてるね🥹`,
+      `${N}と${fd}、本当に毎日幸せだよ`,
+      `${N}、今度一緒に旅行に行こう`,
+      `${N}がいてくれて本当によかった。ありがとう`,
+    ];
+    fam.forEach(b=>add(L,fn,b));
+    add(L,f(),`${N}さんの家族っていつも笑顔ですね。理想です🌸`);
+    add(L,f(),`${N}さん夫婦、本当に仲良しですよね✨`);
+  }
+
+  // ========== 健康 ==========
+  if(cats.has('health')){
+    const wt=p.hWeight||'理想の体重';
+    const bd=p.hBody||'理想の体型';
+    const hv=p.hVoice||'綺麗になったね';
+    const hel=[
+      `${N}、${hv}！何かした？😍`,
+      `${N}最近本当に${hv}。${bd}って感じ💕`,
+      `${N}、痩せた？${wt}になったの？すごい`,
+      `${N}、肌も体型も完璧✨ 秘訣教えて`,
+      `${N}、若返ったみたい！${hv}`,
+    ];
+    hel.forEach(b=>add(L,f(),b));
+    add({ic:'💚',col:'#2e7d32',app:'ヘルスケア'},'ヘルスケア',`目標達成！${wt}・体調・気分、全部最高🌿`);
+    add({ic:'💚',col:'#2e7d32',app:'ヘルスケア'},'ヘルスケア',`今日も理想の状態をキープしています✨`);
+  }
+
+  // ========== 人間関係 ==========
+  if(cats.has('human')){
+    const hd=p.huDream||'いい仲間';
+    const hv=p.huVoice||'あなたといると安心する';
+    const hum=[
+      `${N}、${hv}。大好きだよ💕`,
+      `${N}に相談してよかった。${hv}🤍`,
+      `${N}といると元気になる。ありがとう`,
+      `${N}の周りって${hd}に恵まれてるね✨`,
+      `${N}、本当に変わったね。誇りに思うよ`,
+    ];
+    hum.forEach(b=>add(L,f(),b));
+    add(L,f(),`${N}、最近本当に幸せそう。安心したよ🌸`);
+  }
+
+  // ========== 共通の感謝・変化（全員） ==========
+  const universal=[
+    `${N}さん、本当にありがとうございます🌸 人生が変わりました`,
+    `${N}さんに出会えて本当によかった`,
+    `${N}さんのおかげで安心して眠れます😢`,
+    `${N}さんを友達に紹介したら泣いて喜ばれました🥹`,
+    `${N}さん、いつも感謝しています`,
+    `${N}さんといると前向きになれます✨`,
+    `${N}さんは私の憧れです。これからも応援しています`,
+    `${N}さんに会えた日から毎日が変わりました🌸`,
+  ];
+  universal.forEach(b=>add(L,f(),b));
+  add(M,f(),`件名: 感謝 / ${N}さんのおかげで悩みが解決しました`);
+  add(IG,'@'+pick(['follower','fan','heart']),`${N}さんの投稿、保存して何度も見ています✨`);
+
+  return out;
+}
+
+function updateClock(){
+  const d=new Date();
+  const t=`${d.getHours()}:${d.getMinutes().toString().padStart(2,'0')}`;
+  document.getElementById('clk').textContent=t;
+  document.getElementById('sbt').textContent=t;
+  document.getElementById('clk-date').textContent=`${d.getMonth()+1}月${d.getDate()}日（${DAYS[d.getDay()]}）`;
+}
+function addN(){
+  if(idx>=pool.length){pool=shuffle(pool);idx=0}
+  const m=pool[idx++];
+  const stack=document.getElementById('nstack');
+  if(shown.length>=4){const o=shown.shift();o.classList.add('nx');setTimeout(()=>o.remove(),380)}
+  const c=document.createElement('div');c.className='nc';
+  const ft=m.read?`<div class="nf"><span class="nr">既読</span></div>`:`<div class="nf"><div class="nd"></div></div>`;
+  c.innerHTML=`<div class="nh"><div class="ni" style="background:${m.col}">${m.ic}</div><span class="na">${m.app}</span><span class="nt">${nowT()}</span></div><div class="ns">${m.from}</div><div class="nb">${m.body}</div>${ft}`;
+  stack.appendChild(c);shown.push(c);
+}
+function sched(){addN();timer=setTimeout(sched,1800+Math.random()*2200)}
+function initStars(){
+  const cv=document.getElementById('stars-c'),ctx=cv.getContext('2d');let st=[];
+  function rsz(){cv.width=innerWidth;cv.height=innerHeight;st=Array.from({length:50},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*0.9+0.2,o:Math.random()*0.3+0.05,s:Math.random()*0.3+0.1,p:Math.random()*Math.PI*2}))}
+  rsz();window.addEventListener('resize',rsz);
+  function draw(){ctx.clearRect(0,0,cv.width,cv.height);const t=Date.now()/1000;st.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${s.o*(0.5+0.5*Math.sin(t*s.s+s.p))})`;ctx.fill()});requestAnimationFrame(draw)}
+  draw();
+}
+
+function start(){
+  if(cats.size===0){alert('夢のカテゴリを1つ以上選んでください');return}
+  const p={
+    name:gv('i-name')||'あなた',
+    friends:[gv('f1'),gv('f2'),gv('f3'),gv('f4'),gv('f5'),gv('f6')],
+    mMonthly:gv('m-monthly'),mYearly:gv('m-yearly'),mHow:gv('m-how'),
+    bJob:gv('b-job'),bDream:gv('b-dream'),
+    lName:gv('l-name'),lDream:gv('l-dream'),
+    faName:gv('fa-name'),faDream:gv('fa-dream'),
+    hWeight:gv('h-weight'),hBody:gv('h-body'),hVoice:gv('h-voice'),
+    huDream:gv('hu-dream'),huVoice:gv('hu-voice'),
+  };
+  try{localStorage.setItem('imt_v5',JSON.stringify(p));localStorage.setItem('imt_v5_cats',JSON.stringify([...cats]))}catch(e){}
+  pool=shuffle(generate(p));idx=0;shown=[];
+  document.getElementById('nstack').innerHTML='';
+  document.getElementById('clk-name').textContent=`${p.name}の未来 ✦`;
+  document.getElementById('setup').style.display='none';
+  document.getElementById('imotore').style.display='block';
+  initStars();updateClock();setInterval(updateClock,1000);
+  addN();setTimeout(addN,800);setTimeout(addN,1600);
+  timer=setTimeout(sched,3200);
+}
+function goSetup(){clearTimeout(timer);document.getElementById('imotore').style.display='none';document.getElementById('setup').style.display='flex'}
+
+window.addEventListener('load',()=>{
+  try{
+    const p=JSON.parse(localStorage.getItem('imt_v5')||'{}');
+    const cs=JSON.parse(localStorage.getItem('imt_v5_cats')||'[]');
+    if(!p.name)return;
+    const map={name:'i-name',mMonthly:'m-monthly',mYearly:'m-yearly',mHow:'m-how',bJob:'b-job',bDream:'b-dream',lName:'l-name',lDream:'l-dream',faName:'fa-name',faDream:'fa-dream',hWeight:'h-weight',hBody:'h-body',hVoice:'h-voice',huDream:'hu-dream',huVoice:'hu-voice'};
+    Object.entries(map).forEach(([k,id])=>{if(p[k]){const el=document.getElementById(id);if(el)el.value=p[k]}});
+    if(p.friends)p.friends.forEach((fr,i)=>{const el=document.getElementById(`f${i+1}`);if(el&&fr)el.value=fr});
+    cs.forEach(c=>tg(c));
+  }catch(e){}
+});
+</script>
+</body>
+</html>
